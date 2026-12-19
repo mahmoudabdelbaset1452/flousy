@@ -33,9 +33,6 @@ public class SmsParser {
 	// English instant transfer: "your ACC ending***001 was credited|debited with IPN for EGP 1059.54 on26/12/03 from|to NAME Ref. No. 123"
 	static final Pattern IPN_EN = Pattern.compile(
 		"(?i)was (credited|debited) with IPN for\\s*EGP\\s*" + AMT + "\\s*on\\s*(\\d{2}/\\d{1,2}/\\d{1,2})(?:\\s+(?:from|to)\\s+(.+?))?\\s+Ref\\.?\\s*No\\.?\\s*(\\w+)");
-	// instant purchase: "تم تنفيذ عملية شراء لحظي من حسابك ... بمبلغ 318.00 جم من SHOP برقم مرجعي X بتاريخ 2026-11-29 21:21"
-	static final Pattern IPN_BUY = Pattern.compile(
-		"عملية شراء لحظي.*?بمبلغ\\s*" + AMT + "\\s*" + CUR + "\\s*من\\s+(.+?)\\s+برقم مرجعي\\s*(\\w+)\\s*بتاريخ\\s*(\\d{1,4}-\\d{1,2}-\\d{1,4})\\s+" + TIME);
 	// instant transfer out: "تحويل لحظي بمبلغ 500.00 جم من حسابك ... برقم مرجعي X بتاريخ 18-12-2026 20:27"
 	static final Pattern IPN_OUT = Pattern.compile(
 		"تحويل لحظي بمبلغ\\s*" + AMT + "\\s*" + CUR + "\\s*من حسابك.*?(?:الى\\s+(.+?)\\s+)?برقم مرجعي\\s*(\\w+)\\s*بتاريخ\\s*(\\d{1,4}-\\d{1,2}-\\d{1,4})\\s+" + TIME);
@@ -86,8 +83,6 @@ public class SmsParser {
 		Matcher m;
 		if ((m = CARD_DEBIT.matcher(s)).find())
 			return new Txn(Type.DEBIT, amt(m.group(1)), m.group(2).trim(), anyDate(m.group(3), m.group(4), receivedMs), null);
-		if ((m = IPN_BUY.matcher(s)).find())
-			return new Txn(Type.DEBIT, amt(m.group(1)), m.group(2).trim(), anyDate(m.group(4), m.group(5), receivedMs), m.group(3));
 		if ((m = IPN_IN.matcher(s)).find())
 			return new Txn(Type.CREDIT, amt(m.group(1)), m.group(2).trim(), anyDate(m.group(4), m.group(5), receivedMs), m.group(3));
 		if ((m = IPN_OUT.matcher(s)).find()) {

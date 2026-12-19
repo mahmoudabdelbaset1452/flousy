@@ -87,13 +87,11 @@ public class SmsParserTest {
 		assertFalse(SmsParser.looksLikeUnknownMoney(AD));
 	}
 
-	@Test public void instantPurchase() {
-		SmsParser.Txn t = SmsParser.parse("يرجى العلم انه تم تنفيذ عملية شراء لحظي من حسابك المنتهي بـ ********5678 بمبلغ 318.00 جم من SHOP برقم مرجعي e44c بتاريخ 2026-11-29 21:21 الرصيد المتاح 1000.00 جم للمزيد، برجاء الاتصال بـ 19666 .", 0);
-		assertEquals(SmsParser.Type.DEBIT, t.type);
-		assertEquals(318.0, t.amount, 0.001);
-		assertEquals("SHOP", t.party);
-		assertEquals("2026-11-29 21:21", f.format(new Date(t.timeMs)));
-		assertFalse(t.generic);
+	@Test public void installmentAppPurchaseIsNotABankFormat() {
+		// Sent by an instalment app, not the bank (the bank sends its own debit SMS), so it must not
+		// match a known bank format: that would make its sender count as a bank automatically.
+		SmsParser.Txn t = SmsParser.parse("يرجى العلم انه تم تنفيذ عملية شراء لحظي من حسابك المنتهي بـ ********5678 بمبلغ 318.00 جم من SHOP برقم مرجعي e44c بتاريخ 2026-11-29 21:21", 0);
+		assertTrue(t == null || t.generic);
 	}
 
 	@Test public void genericOtherBankWording() {
