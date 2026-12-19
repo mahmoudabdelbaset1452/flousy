@@ -1,0 +1,52 @@
+plugins {
+	id "com.android.application"
+}
+
+android {
+	namespace "com.mahmoud.flousy"
+	compileSdk 34
+
+	defaultConfig {
+		applicationId "com.mahmoud.flousy"
+		minSdk 26
+		targetSdk 34
+		versionCode (System.getenv("GITHUB_RUN_NUMBER") ?: "1").toInteger()
+		versionName "1.0." + (System.getenv("GITHUB_RUN_NUMBER") ?: "0")
+	}
+
+	// Your own fixed key (from GitHub Secrets, never committed), so each new build installs
+	// as an update and keeps your data. Without it, the build falls back to the debug key.
+	def keystore = file("flousy.keystore")
+	def hasKey = keystore.exists() && System.getenv("KEYSTORE_PASSWORD") != null
+	signingConfigs {
+		personal {
+			if (hasKey) {
+				storeFile keystore
+				storePassword System.getenv("KEYSTORE_PASSWORD")
+				keyAlias System.getenv("KEY_ALIAS") ?: "flousy"
+				keyPassword System.getenv("KEYSTORE_PASSWORD")
+			}
+		}
+	}
+
+	buildTypes {
+		release {
+			minifyEnabled false
+			signingConfig hasKey ? signingConfigs.personal : signingConfigs.debug
+		}
+	}
+
+	compileOptions {
+		sourceCompatibility JavaVersion.VERSION_17
+		targetCompatibility JavaVersion.VERSION_17
+		encoding "UTF-8"
+	}
+
+	lint {
+		abortOnError false
+	}
+}
+
+dependencies {
+	testImplementation "junit:junit:4.13.2"
+}
