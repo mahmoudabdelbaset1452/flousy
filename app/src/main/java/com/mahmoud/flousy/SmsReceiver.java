@@ -21,7 +21,9 @@ public class SmsReceiver extends BroadcastReceiver {
 		PendingResult pending = goAsync();
 		new Thread(() -> {
 			try {
-				Db.get(ctx).addSms(body.toString(), sender, System.currentTimeMillis());
+				Db db = Db.get(ctx);
+				SmsParser.Txn t = db.addSms(body.toString(), sender, System.currentTimeMillis());
+				if (t != null && db.shouldNotify(t)) Notifier.show(ctx, t);
 				ctx.sendBroadcast(new Intent(UPDATED).setPackage(ctx.getPackageName()));
 			} finally { pending.finish(); }
 		}).start();

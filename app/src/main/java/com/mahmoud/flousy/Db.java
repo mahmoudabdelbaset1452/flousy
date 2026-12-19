@@ -50,9 +50,9 @@ public class Db extends SQLiteOpenHelper {
 		} catch (Exception e) { return String.valueOf(body.hashCode()); }
 	}
 
-	/** Parses one SMS and stores it. Same message twice is stored once. */
-	public void addSms(String body, String sender, long receivedMs) {
-		if (body == null) return;
+	/** Parses one SMS and stores it. Same message twice is stored once. Returns the transaction if it is new. */
+	public SmsParser.Txn addSms(String body, String sender, long receivedMs) {
+		if (body == null) return null;
 		if (sender == null) sender = "";
 		SmsParser.Txn t = SmsParser.parse(body, receivedMs);
 		ContentValues v = new ContentValues();
@@ -65,12 +65,31 @@ public class Db extends SQLiteOpenHelper {
 			v.put("time", t.timeMs);
 			v.put("ref", t.ref);
 			v.put("generic", t.generic ? 1 : 0);
-			getWritableDatabase().insertWithOnConflict("txns", null, v, SQLiteDatabase.CONFLICT_IGNORE);
+			t.sender = sender;
+			long row = getWritableDatabase().insertWithOnConflict("txns", null, v, SQLiteDatabase.CONFLICT_IGNORE);
+			return row == -1 ? null : t;
 		} else if (SmsParser.looksLikeUnknownMoney(body)) {
 			v.put("body", body);
 			v.put("time", receivedMs);
 			getWritableDatabase().insertWithOnConflict("unknown", null, v, SQLiteDatabase.CONFLICT_IGNORE);
 		}
+		return null;
+	}
+
+	/** True if a just-saved transaction came from a bank and is not a second copy of a payment already counted. */
+	public boolean shouldNotify(SmsParser.Txn t) {
+		List<SmsParser.Txn> all = allTxns();
+		Set<String> banks = bankSenders(all);
+		if (!banks.contains(t.sender)) return false;
+		List<SmsParser.Txn> fromBanks = new ArrayList<>();
+		for (SmsParser.Txn x : all) if (banks.contains(x.sender)) fromBanks.add(x);
+		Set<Integer> skip = SmsParser.duplicates(fromBanks);
+		for (int i = 0; i < fromBanks.size(); i++) {
+			SmsParser.Txn x = fromBanks.get(i);
+			if (x.timeMs == t.timeMs && Math.abs(x.amount - t.amount) < 0.001 && t.sender.equals(x.sender) && x.party.equals(t.party))
+				return !skip.contains(i);
+		}
+		return true;
 	}
 
 	public List<SmsParser.Txn> allTxns() {

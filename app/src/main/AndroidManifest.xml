@@ -5,6 +5,8 @@
 	     so this app cannot send anything off the phone. -->
 	<uses-permission android:name="android.permission.READ_SMS" />
 	<uses-permission android:name="android.permission.RECEIVE_SMS" />
+	<!-- Shows a notification on the phone for each new transaction. -->
+	<uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
 	<application
 		android:label="@string/app_name"

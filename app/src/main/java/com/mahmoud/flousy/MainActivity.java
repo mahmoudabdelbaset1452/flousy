@@ -61,7 +61,7 @@ public class MainActivity extends Activity {
 		IntentFilter f = new IntentFilter(SmsReceiver.UPDATED);
 		if (Build.VERSION.SDK_INT >= 33) registerReceiver(updated, f, Context.RECEIVER_NOT_EXPORTED);
 		else registerReceiver(updated, f);
-		if (hasSmsPermission()) importInbox(); else renderPermissionScreen();
+		if (hasSmsPermission()) { importInbox(); askNotificationsOnce(); } else renderPermissionScreen();
 	}
 
 	@Override protected void onPause() {
@@ -75,7 +75,8 @@ public class MainActivity extends Activity {
 	}
 
 	@Override public void onRequestPermissionsResult(int code, String[] p, int[] r) {
-		if (hasSmsPermission()) importInbox(); else renderPermissionScreen();
+		if (code == 2) return; // notification answer: nothing else to do
+		if (hasSmsPermission()) { importInbox(); askNotificationsOnce(); } else renderPermissionScreen();
 	}
 
 	void renderPermissionScreen() {
@@ -91,6 +92,16 @@ public class MainActivity extends Activity {
 		btn.setBackground(round(ACCENT, 14));
 		btn.setOnClickListener(v -> requestPermissions(new String[]{Manifest.permission.READ_SMS, Manifest.permission.RECEIVE_SMS}, 1));
 		root.addView(btn);
+	}
+
+	/** Asks once (Android 13+) for permission to show a notification on each new transaction. */
+	void askNotificationsOnce() {
+		if (Build.VERSION.SDK_INT < 33) return;
+		if (checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED) return;
+		android.content.SharedPreferences prefs = getSharedPreferences("flousy", MODE_PRIVATE);
+		if (prefs.getBoolean("asked_notifications", false)) return;
+		prefs.edit().putBoolean("asked_notifications", true).apply();
+		requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, 2);
 	}
 
 	/** Reads the SMS inbox once (cheap; duplicates are skipped) so nothing is missed even if the app was closed. */
