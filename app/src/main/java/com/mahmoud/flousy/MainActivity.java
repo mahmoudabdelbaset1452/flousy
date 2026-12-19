@@ -212,6 +212,9 @@ public class MainActivity extends Activity {
 		// The layout is right-to-left, so the first arrow is on the right and goes back in time.
 		prev.setPadding(dp(12), 0, dp(12), 0);
 		nextB.setPadding(dp(12), 0, dp(12), 0);
+		// Stop Android from mirroring the arrow glyphs in right-to-left text, so they point outwards.
+		prev.setTextDirection(View.TEXT_DIRECTION_LTR);
+		nextB.setTextDirection(View.TEXT_DIRECTION_LTR);
 		prev.setOnClickListener(v -> { month.add(Calendar.MONTH, -1); render(); });
 		nextB.setOnClickListener(v -> { month.add(Calendar.MONTH, 1); render(); });
 		TextView title = text(new SimpleDateFormat("MMMM yyyy", AR).format(month.getTime()), 20, TEXT, true);
@@ -234,9 +237,14 @@ public class MainActivity extends Activity {
 	View stat(String label, double v, int color) {
 		LinearLayout col = new LinearLayout(this);
 		col.setOrientation(LinearLayout.VERTICAL);
-		col.setGravity(Gravity.CENTER);
+		col.setGravity(Gravity.CENTER_HORIZONTAL | Gravity.TOP);
 		col.addView(text(label, 14, MUTED, false));
-		col.addView(text(money(v), 22, color, true));
+		// One line, shrinking for big numbers, so both totals sit on the same line.
+		TextView amount = text(money(v), 22, color, true);
+		amount.setMaxLines(1);
+		amount.setGravity(Gravity.CENTER);
+		amount.setAutoSizeTextTypeUniformWithConfiguration(12, 22, 1, android.util.TypedValue.COMPLEX_UNIT_SP);
+		col.addView(amount, new LinearLayout.LayoutParams(-1, dp(34)));
 		return col;
 	}
 
@@ -271,7 +279,9 @@ public class MainActivity extends Activity {
 		names.setOrientation(LinearLayout.VERTICAL);
 		names.addView(text(g.name, 16, TEXT, true));
 		names.addView(text(g.rows.size() + " عملية", 12, MUTED, false));
-		head.addView(names, new LinearLayout.LayoutParams(0, -2, 1));
+		LinearLayout.LayoutParams np = new LinearLayout.LayoutParams(0, -2, 1);
+		np.setMarginEnd(dp(12)); // gap between the name and the amount
+		head.addView(names, np);
 		head.addView(text(money(g.total), 16, color, true));
 		card.addView(head);
 
