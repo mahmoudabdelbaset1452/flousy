@@ -126,7 +126,11 @@ public class SmsParserTest {
 		assertTrue(Banks.isKnown("Baraka Bank"));
 		assertTrue(Banks.isKnown("ALEXBANK"));
 		assertTrue(Banks.isKnown("FABMISR"));
-		for (String notBank : new String[]{"+207070", "1620", "BUFFALO", "Dubai Phone", "Emerald", "Emerald7070", "Fawry", "MAHGOUB", "TRU", "Breadfast", "WE"})
+		assertEquals("البنك الأهلي المصري", Banks.bankName("BanK-AlAhly"));
+		assertEquals("بنك البركة", Banks.bankName("Baraka Bank"));
+		assertEquals("بنك مصر", Banks.bankName("BanqueMisr"));
+		assertEquals("بنك قطر الوطني الأهلي QNB", Banks.bankName("QNB-AA"));
+		for (String notBank : new String[]{"+207070", "1620", "BUFFALO", "Dubai Phone", "Emerald", "Emerald7070", "Fawry", "MAHGOUB", "TRU", "Breadfast", "WE", "Dawlia19089"})
 			assertFalse(notBank, Banks.isKnown(notBank));
 	}
 

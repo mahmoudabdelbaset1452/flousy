@@ -55,7 +55,55 @@
 
    **متحطّش ملف المفتاح نفسه جوه الكود أبداً.**
 
-## البنوك المدعومة حالياً
+## البنوك اللي التطبيق بيعرفها
+
+القايمة متاخدة من سجل البنوك في البنك المركزي المصري. وأي مرسل اسمه فيه `Bank` أو `Banque` بيتعرف كبنك برضه.
+
+| البنك | أسماء المرسل |
+|---|---|
+| البنك الأهلي المصري | NBE, ALAHLY, AHLY, NBEGYPT, NATIONALBANK |
+| بنك مصر | BM, BANQUEMISR, BANKMISR, BMISR, MISRBANK |
+| البنك التجاري الدولي CIB | CIB, CIBEG |
+| بنك التعمير والإسكان | HDB, HDBANK, HOUSINGDEV |
+| بنك القاهرة | BDC, BANQUEDUCAIRO, BANKDUCAIRO, CAIROBANK |
+| بنك قناة السويس | SCB, SUEZCANAL |
+| البنك العربي الأفريقي الدولي | AAIB, ARABAFRICAN |
+| البنك الزراعي المصري | ABE, AGRIBANK, AGRICULTURAL, PBDAC |
+| البنك المصري لتنمية الصادرات | EBE, EBANK, EXPORTDEV |
+| المصرف العربي الدولي | AIB, ARABINTERNATIONAL |
+| بنك فيصل الإسلامي المصري | FIBE, FAISAL |
+| البنك العقاري المصري العربي | EALB, ARABLAND, LANDBANK |
+| بنك التنمية الصناعية | IDB, INDUSTRIALDEV |
+| المصرف المتحد | UB, UNITEDBANK |
+| بنك نكست (aiBANK سابقاً) | NXT, BANKNXT, AIBANK |
+| البنك المصري الخليجي EG BANK | EGB, EGBANK, EGYPTIANGULF |
+| ميد بنك | MIDB, MIDBANK |
+| وان بنك onebank | ONEBANK |
+| بنك الإسكندرية | ALEXBANK, BANKALEX |
+| مصرف أبوظبي الإسلامي | ADIB, ADIBEG |
+| بنك أبوظبي التجاري | ADCB, ADCBEG |
+| بنك المشرق | MASHREQ |
+| سيتي بنك | CITI, CITIBANK |
+| البنك الأهلي الكويتي | ABK, ABKEGYPT |
+| بنك الكويت الوطني | NBK, NBKEGYPT |
+| بنك قطر الوطني الأهلي QNB | QNB, QNBAA, QNBALAHLI |
+| بنك الشركة المصرفية العربية الدولية SAIB | SAIB, SAIBBANK |
+| بنك كريدي أجريكول | CAE, CREDITAGRICOLE |
+| بنك المؤسسة العربية المصرفية ABC | ABC, BANKABC |
+| البنك العربي | ARABBANK |
+| التجاري وفا بنك | ATTIJARI |
+| بنك الإمارات دبي الوطني | ENBD, EMIRATESNBD |
+| بنك أبوظبي الأول FABMisr | FAB, FABMISR |
+| بنك HSBC مصر | HSBC, HSBCEG |
+| بنك البركة | BARAKA, ALBARAKA |
+| بيت التمويل الكويتي (الأهلي المتحد سابقاً) | KFH, KFHEGYPT, AUB, AHLIUNITED |
+| بنك ستاندرد تشارترد | STANCHART, STANDARDCHARTERED |
+| بنك الاستثمار القومي | NIB, NATIONALINVESTMENT |
+| بنك ناصر الاجتماعي | NSB, NASSERBANK, NASSERSOCIAL |
+| InstaPay | INSTAPAY, IPN |
+| ميزة Meeza | MEEZA |
+
+## أشكال الرسايل المدعومة حالياً
 
 القواعد اتعملت على رسايل بالعربي من الأشكال دي:
 

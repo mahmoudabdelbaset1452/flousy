@@ -3,53 +3,90 @@ package com.mahmoud.flousy;
 import java.util.*;
 
 /**
- * Recognises SMS sender names of banks operating in Egypt.
+ * Recognises SMS sender names of banks registered with the Central Bank of Egypt.
  * Bank SMS come from a short name (e.g. "CIB", "BanK-AlAhly"), not a phone number.
- * Any sender whose message matched a known bank format is also trusted automatically.
+ *
+ * Each row: the bank's name, then the names it may send SMS as (upper-case letters and digits).
+ * Names of 4 characters or fewer must be the whole sender or its start ("QNB-AA");
+ * longer names may appear anywhere in the sender ("BanK-AlAhly" contains "ALAHLY").
+ * A sender with "BANK" or "BANQUE" in its name also counts.
+ *
+ * Sources: CBE register of banks, and Wikipedia "List of banks in Egypt" (2026).
  */
 public final class Banks {
 	private Banks() { }
 
-	/** Short codes: matched when the sender is exactly this, or starts with it (e.g. "QNB-AA"). */
-	static final String[] CODES = {
-		"NBE", "BM", "BDC", "ABE", "IDB", "HDB", "EBE", "UB", "EALB", "NSB",
-		"CIB", "QNB", "AAIB", "HSBC", "CAE", "FAB", "ENBD", "ADIB", "ADCB", "FIBE", "KFH", "NBK", "ABK",
-		"AUB", "SAIB", "SCB", "EGB", "AIB", "NXT", "MIDB", "CITI", "ABC", "IPN",
-	};
-
-	/** Longer names: matched anywhere inside the sender (e.g. "BanK-AlAhly" contains "ALAHLY"). */
-	static final String[] NAMES = {
-		// any sender that calls itself a bank
-		"BANK", "BANQUE",
-		// public banks
-		"ALAHLY", "AHLY", "NATIONALBANK", "BANQUEMISR", "BANKMISR", "BMISR", "MISRBANK",
-		"BANQUEDUCAIRO", "BANKDUCAIRO", "CAIROBANK", "AGRIBANK", "AGRICULTURAL", "PBDAC",
-		"HDBANK", "EXPORTDEV", "UNITEDBANK", "INDUSTRIALDEV", "LANDBANK", 
-		// private and foreign banks
-		"CIBEG", "QNBAA", "QNBALAHLI", "ALEXBANK", "BANKALEX", "CREDITAGRICOLE", "EMIRATESNBD",
-		"FABMISR", "ABUDHABI", "BARAKA", "FAISAL", "MASHREQ", "ARABBANK", "ARABAFRICAN",
-		"ARABINTERNATIONAL", "ARABINVESTMENT", "SUEZCANAL", "EGBANK", "EGYPTIANGULF", "ATTIJARI",
-		"CITIBANK", "AIBANK", "BANKNXT", "HSBCEG", "ADIBEG", "AUBEGYPT", "NBKEGYPT", "ABKEGYPT",
-		// bank payment networks and wallets
-		"INSTAPAY", "MEEZA",
+	static final String[][] LIST = {
+		// Egyptian banks
+		{"البنك الأهلي المصري", "NBE", "ALAHLY", "AHLY", "NBEGYPT", "NATIONALBANK"},
+		{"بنك مصر", "BM", "BANQUEMISR", "BANKMISR", "BMISR", "MISRBANK"},
+		{"البنك التجاري الدولي CIB", "CIB", "CIBEG"},
+		{"بنك التعمير والإسكان", "HDB", "HDBANK", "HOUSINGDEV"},
+		{"بنك القاهرة", "BDC", "BANQUEDUCAIRO", "BANKDUCAIRO", "CAIROBANK"},
+		{"بنك قناة السويس", "SCB", "SUEZCANAL"},
+		{"البنك العربي الأفريقي الدولي", "AAIB", "ARABAFRICAN"},
+		{"البنك الزراعي المصري", "ABE", "AGRIBANK", "AGRICULTURAL", "PBDAC"},
+		{"البنك المصري لتنمية الصادرات", "EBE", "EBANK", "EXPORTDEV"},
+		{"المصرف العربي الدولي", "AIB", "ARABINTERNATIONAL"},
+		{"بنك فيصل الإسلامي المصري", "FIBE", "FAISAL"},
+		{"البنك العقاري المصري العربي", "EALB", "ARABLAND", "LANDBANK"},
+		{"بنك التنمية الصناعية", "IDB", "INDUSTRIALDEV"},
+		{"المصرف المتحد", "UB", "UNITEDBANK"},
+		{"بنك نكست (aiBANK سابقاً)", "NXT", "BANKNXT", "AIBANK"},
+		{"البنك المصري الخليجي EG BANK", "EGB", "EGBANK", "EGYPTIANGULF"},
+		{"ميد بنك", "MIDB", "MIDBANK"},
+		{"وان بنك onebank", "ONEBANK"},
+		// foreign and joint-venture banks
+		{"بنك الإسكندرية", "ALEXBANK", "BANKALEX"},
+		{"مصرف أبوظبي الإسلامي", "ADIB", "ADIBEG"},
+		{"بنك أبوظبي التجاري", "ADCB", "ADCBEG"},
+		{"بنك المشرق", "MASHREQ"},
+		{"سيتي بنك", "CITI", "CITIBANK"},
+		{"البنك الأهلي الكويتي", "ABK", "ABKEGYPT"},
+		{"بنك الكويت الوطني", "NBK", "NBKEGYPT"},
+		{"بنك قطر الوطني الأهلي QNB", "QNB", "QNBAA", "QNBALAHLI"},
+		{"بنك الشركة المصرفية العربية الدولية SAIB", "SAIB", "SAIBBANK"},
+		{"بنك كريدي أجريكول", "CAE", "CREDITAGRICOLE"},
+		{"بنك المؤسسة العربية المصرفية ABC", "ABC", "BANKABC"},
+		{"البنك العربي", "ARABBANK"},
+		{"التجاري وفا بنك", "ATTIJARI"},
+		{"بنك الإمارات دبي الوطني", "ENBD", "EMIRATESNBD"},
+		{"بنك أبوظبي الأول FABMisr", "FAB", "FABMISR"},
+		{"بنك HSBC مصر", "HSBC", "HSBCEG"},
+		{"بنك البركة", "BARAKA", "ALBARAKA"},
+		{"بيت التمويل الكويتي (الأهلي المتحد سابقاً)", "KFH", "KFHEGYPT", "AUB", "AHLIUNITED"},
+		{"بنك ستاندرد تشارترد", "STANCHART", "STANDARDCHARTERED"},
+		// specialised government banks
+		{"بنك الاستثمار القومي", "NIB", "NATIONALINVESTMENT"},
+		{"بنك ناصر الاجتماعي", "NSB", "NASSERBANK", "NASSERSOCIAL"},
+		// bank payment networks
+		{"InstaPay", "INSTAPAY", "IPN"},
+		{"ميزة Meeza", "MEEZA"},
 	};
 
 	static String clean(String sender) {
 		return sender == null ? "" : sender.toUpperCase(Locale.ROOT).replaceAll("[^A-Z0-9]", "");
 	}
 
-	/** Phone numbers and short service numbers (personal or company messages) are never banks. */
+	/** Phone numbers and short service numbers (no letters at all) are never banks. */
 	static boolean looksLikePhone(String sender) {
-		if (sender == null) return true;
-		String letters = sender.replaceAll("[^A-Za-z]", "");
-		return letters.isEmpty();
+		return sender == null || sender.replaceAll("[^A-Za-z]", "").isEmpty();
 	}
 
-	public static boolean isKnown(String sender) {
-		if (looksLikePhone(sender)) return false;
+	/** The bank's name if the sender is a bank, otherwise null. */
+	public static String bankName(String sender) {
+		if (looksLikePhone(sender)) return null;
 		String c = clean(sender);
-		for (String k : CODES) if (c.equals(k) || (k.length() >= 3 && c.startsWith(k))) return true;
-		for (String n : NAMES) if (c.contains(n)) return true;
-		return false;
+		for (String[] row : LIST) {
+			for (int i = 1; i < row.length; i++) {
+				String k = row[i];
+				boolean hit = k.length() <= 4 ? (c.equals(k) || (k.length() >= 3 && c.startsWith(k))) : c.contains(k);
+				if (hit) return row[0];
+			}
+		}
+		if (c.contains("BANK") || c.contains("BANQUE")) return sender.trim();
+		return null;
 	}
+
+	public static boolean isKnown(String sender) { return bankName(sender) != null; }
 }
