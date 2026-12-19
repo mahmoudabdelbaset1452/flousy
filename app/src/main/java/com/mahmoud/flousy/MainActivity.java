@@ -128,7 +128,6 @@ public class MainActivity extends Activity {
 		Set<String> banks = db.bankSenders(all);
 		List<SmsParser.Txn> fromBanks = new ArrayList<>();
 		for (SmsParser.Txn t : all) if (banks.contains(t.sender)) fromBanks.add(t);
-		List<String> pickerSenders = db.moneySenders(all);
 		all = fromBanks;
 		Set<Integer> cancelled = SmsParser.cancelledPairs(all);
 		cancelled.addAll(SmsParser.duplicates(all)); // same payment reported by the bank and an app
@@ -178,7 +177,7 @@ public class MainActivity extends Activity {
 		if (!unknown.isEmpty()) {
 			root.addView(space(20));
 			root.addView(text("رسايل فيها فلوس ومتفهمتش (" + unknown.size() + ")", 15, MUTED, true));
-			root.addView(text("من البنوك اللي بتتابعها بس. ابعتها عشان تتضاف لقواعد القراية", 12, MUTED, false));
+			root.addView(text("من البنوك بس. ابعتها عشان تتضاف لقواعد القراية", 12, MUTED, false));
 			for (String[] u : unknown) {
 				TextView tv = text(u[2] + " · " + fmtDate(Long.parseLong(u[0])) + "\n" + u[1], 13, TEXT, false);
 				tv.setPadding(dp(12), dp(10), dp(12), dp(10));
@@ -189,32 +188,6 @@ public class MainActivity extends Activity {
 			}
 		}
 
-		root.addView(space(24));
-		TextView pick = text("البنوك اللي بتابعها (" + banks.size() + ")", 15, ACCENT, true);
-		pick.setGravity(Gravity.CENTER);
-		pick.setPadding(dp(12), dp(12), dp(12), dp(12));
-		pick.setBackground(round(CARD, 12));
-		pick.setOnClickListener(v -> pickSenders(pickerSenders, banks));
-		root.addView(pick);
-	}
-
-	/** Lets the user choose which senders count as banks. Only those messages are counted. */
-	void pickSenders(List<String> senders, Set<String> current) {
-		if (senders.isEmpty()) return;
-		String[] names = senders.toArray(new String[0]);
-		boolean[] checked = new boolean[names.length];
-		for (int i = 0; i < names.length; i++) checked[i] = current.contains(names[i]);
-		new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
-			.setTitle("علّم على البنوك بس")
-			.setMultiChoiceItems(names, checked, (d, i, on) -> checked[i] = on)
-			.setPositiveButton("حفظ", (d, w) -> {
-				Db db = Db.get(this);
-				for (int i = 0; i < names.length; i++)
-					if (checked[i] != current.contains(names[i])) db.setSenderAllowed(names[i], checked[i]);
-				render();
-			})
-			.setNegativeButton("إلغاء", null)
-			.show();
 	}
 
 	View monthBar() {

@@ -122,6 +122,12 @@ public class SmsParserTest {
 		assertFalse(Banks.isKnown("+201001234567"));
 		assertFalse(Banks.isKnown("VF-Cash"));
 		assertFalse(Banks.isKnown(""));
+		assertTrue(Banks.isKnown("BanK-AlAhly"));
+		assertTrue(Banks.isKnown("Baraka Bank"));
+		assertTrue(Banks.isKnown("ALEXBANK"));
+		assertTrue(Banks.isKnown("FABMISR"));
+		for (String notBank : new String[]{"+207070", "1620", "BUFFALO", "Dubai Phone", "Emerald", "Emerald7070", "Fawry", "MAHGOUB", "TRU", "Breadfast", "WE"})
+			assertFalse(notBank, Banks.isKnown(notBank));
 	}
 
 	@Test public void instalmentAppAndBankSamePaymentCountedOnce() throws Exception {

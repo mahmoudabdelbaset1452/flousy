@@ -132,47 +132,14 @@ public class Db extends SQLiteOpenHelper {
 		getWritableDatabase().insertWithOnConflict("aliases", null, v, SQLiteDatabase.CONFLICT_REPLACE);
 	}
 
-	/** Senders the user turned on (true) or off (false) by hand. */
-	public Map<String, Boolean> senderChoices() {
-		Map<String, Boolean> out = new HashMap<>();
-		try (Cursor c = getReadableDatabase().rawQuery("SELECT sender, allowed FROM senders", null)) {
-			while (c.moveToNext()) out.put(c.getString(0), c.getInt(1) == 1);
-		}
-		return out;
-	}
-
-	public void setSenderAllowed(String sender, boolean allowed) {
-		ContentValues v = new ContentValues();
-		v.put("sender", sender);
-		v.put("allowed", allowed ? 1 : 0);
-		getWritableDatabase().insertWithOnConflict("senders", null, v, SQLiteDatabase.CONFLICT_REPLACE);
-	}
-
-	/**
-	 * Which senders count as banks: the user's own choice first, then the built-in bank list,
-	 * then any sender that sent at least one message in a known bank format.
-	 */
+	/** Which senders count as banks: the built-in bank list, plus any sender that sent a message in a known bank format. */
 	public Set<String> bankSenders(List<SmsParser.Txn> txns) {
-		Map<String, Boolean> choice = senderChoices();
-		Set<String> auto = new HashSet<>();
-		for (SmsParser.Txn t : txns) if (!t.generic && !Banks.looksLikePhone(t.sender)) auto.add(t.sender);
-		Set<String> all = new HashSet<>(auto);
-		for (SmsParser.Txn t : txns) all.add(t.sender);
-		for (String[] u : unknown()) all.add(u[2]);
-		all.addAll(choice.keySet());
 		Set<String> out = new HashSet<>();
-		for (String s : all) {
-			Boolean c = choice.get(s);
-			if (c != null ? c : (Banks.isKnown(s) || auto.contains(s))) out.add(s);
+		for (SmsParser.Txn t : txns) {
+			if (Banks.isKnown(t.sender)) out.add(t.sender);
+			else if (!t.generic && !Banks.looksLikePhone(t.sender)) out.add(t.sender);
 		}
+		for (String[] u : unknown()) if (Banks.isKnown(u[2])) out.add(u[2]);
 		return out;
-	}
-
-	/** Every sender that sent a money-like message, for the picker. */
-	public List<String> moneySenders(List<SmsParser.Txn> txns) {
-		Set<String> all = new TreeSet<>();
-		for (SmsParser.Txn t : txns) if (t.sender != null && !t.sender.isEmpty()) all.add(t.sender);
-		for (String[] u : unknown()) if (u[2] != null && !u[2].isEmpty()) all.add(u[2]);
-		return new ArrayList<>(all);
 	}
 }
