@@ -15,12 +15,13 @@ public class SmsReceiver extends BroadcastReceiver {
 		SmsMessage[] parts = Telephony.Sms.Intents.getMessagesFromIntent(intent);
 		if (parts == null || parts.length == 0) return;
 		// A long SMS arrives in several parts; join them back into one message.
+		String sender = parts[0] != null ? parts[0].getOriginatingAddress() : "";
 		StringBuilder body = new StringBuilder();
 		for (SmsMessage p : parts) if (p != null && p.getMessageBody() != null) body.append(p.getMessageBody());
 		PendingResult pending = goAsync();
 		new Thread(() -> {
 			try {
-				Db.get(ctx).addSms(body.toString(), System.currentTimeMillis());
+				Db.get(ctx).addSms(body.toString(), sender, System.currentTimeMillis());
 				ctx.sendBroadcast(new Intent(UPDATED).setPackage(ctx.getPackageName()));
 			} finally { pending.finish(); }
 		}).start();

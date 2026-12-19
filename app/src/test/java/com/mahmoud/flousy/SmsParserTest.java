@@ -87,6 +87,45 @@ public class SmsParserTest {
 		assertFalse(SmsParser.looksLikeUnknownMoney(AD));
 	}
 
+	@Test public void instantPurchase() {
+		SmsParser.Txn t = SmsParser.parse("يرجى العلم انه تم تنفيذ عملية شراء لحظي من حسابك المنتهي بـ ********5678 بمبلغ 318.00 جم من SHOP برقم مرجعي e44c بتاريخ 2026-11-29 21:21 الرصيد المتاح 1000.00 جم للمزيد، برجاء الاتصال بـ 19666 .", 0);
+		assertEquals(SmsParser.Type.DEBIT, t.type);
+		assertEquals(318.0, t.amount, 0.001);
+		assertEquals("SHOP", t.party);
+		assertEquals("2026-11-29 21:21", f.format(new Date(t.timeMs)));
+		assertFalse(t.generic);
+	}
+
+	@Test public void genericOtherBankWording() {
+		SmsParser.Txn a = SmsParser.parse("Your card ending 1234 was charged EGP 450.00 at CARREFOUR MAADI on 10/12/2026 14:05. Avl bal EGP 900.00", 0);
+		assertEquals(SmsParser.Type.DEBIT, a.type);
+		assertEquals(450.0, a.amount, 0.001);
+		assertEquals("CARREFOUR MAADI", a.party);
+		assertEquals("2026-12-10 14:05", f.format(new Date(a.timeMs)));
+		assertTrue(a.generic);
+
+		SmsParser.Txn b = SmsParser.parse("تم ايداع مبلغ 2,500.00 ج.م في حسابك رقم ***99 بتاريخ 01/12/2026", 0);
+		assertEquals(SmsParser.Type.CREDIT, b.type);
+		assertEquals(2500.0, b.amount, 0.001);
+	}
+
+	@Test public void genericRejectsAdsAndReminders() {
+		assertNull(SmsParser.parse("عميل البنك العزيز، احصل على خصم 50% بحد اقصى 100 جنيه لكل طلب", 0));
+		assertNull(SmsParser.parse("Your monthly installment of 295.00 EGP for December is due soon.", 0));
+		assertNull(SmsParser.parse("Tomorrow deals starting at just 1 EGP: app.example.com", 0));
+	}
+
+	@Test public void bankSenders() {
+		assertTrue(Banks.isKnown("CIB"));
+		assertTrue(Banks.isKnown("NBE"));
+		assertTrue(Banks.isKnown("Banque Misr"));
+		assertTrue(Banks.isKnown("QNB-AA"));
+		assertFalse(Banks.isKnown("Breadfast"));
+		assertFalse(Banks.isKnown("+201001234567"));
+		assertFalse(Banks.isKnown("VF-Cash"));
+		assertFalse(Banks.isKnown(""));
+	}
+
 	@Test public void holdAndReturnCancelEachOther() throws Exception {
 		long recv = f.parse("2026-12-12 11:25").getTime();
 		List<SmsParser.Txn> l = new ArrayList<>();
