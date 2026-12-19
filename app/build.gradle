@@ -2,6 +2,8 @@ plugins {
 	id "com.android.application"
 }
 
+def runNumber = (System.getenv("GITHUB_RUN_NUMBER") ?: "1") as Integer
+
 android {
 	namespace "com.mahmoud.flousy"
 	compileSdk 34
@@ -10,8 +12,8 @@ android {
 		applicationId "com.mahmoud.flousy"
 		minSdk 26
 		targetSdk 34
-		versionCode (System.getenv("GITHUB_RUN_NUMBER") ?: "1").toInteger()
-		versionName "1.0." + (System.getenv("GITHUB_RUN_NUMBER") ?: "0")
+		versionCode runNumber
+		versionName "1.0." + runNumber
 	}
 
 	// Your own fixed key (from GitHub Secrets, never committed), so each new build installs
@@ -32,7 +34,7 @@ android {
 	buildTypes {
 		release {
 			minifyEnabled false
-			signingConfig hasKey ? signingConfigs.personal : signingConfigs.debug
+			signingConfig(hasKey ? signingConfigs.personal : signingConfigs.debug)
 		}
 	}
 
