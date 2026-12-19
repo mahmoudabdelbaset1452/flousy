@@ -142,6 +142,33 @@ public class SmsParser {
 		return MONEY_HINT.matcher(s).find() && s.matches(".*\\d.*") && !OTP_HINT.matcher(s).find() && !LINK_HINT.matcher(s).find() && parse(body, 0) == null;
 	}
 
+	/**
+	 * Same payment reported twice: e.g. an instalment app and the bank both send an SMS for one
+	 * payment. Two debits of the same amount, from different senders, within 10 minutes of each
+	 * other are one payment. The bank's message is kept (known bank format first, then a sender on
+	 * the bank list); the other is skipped. If both look equally like the bank, both are kept.
+	 */
+	public static Set<Integer> duplicates(List<Txn> txns) {
+		Set<Integer> out = new HashSet<>();
+		for (int i = 0; i < txns.size(); i++) {
+			Txn a = txns.get(i);
+			if (a.type != Type.DEBIT || out.contains(i)) continue;
+			for (int j = i + 1; j < txns.size(); j++) {
+				Txn b = txns.get(j);
+				if (b.type != Type.DEBIT || out.contains(j)) continue;
+				if (Math.abs(a.amount - b.amount) > 0.001 || Math.abs(a.timeMs - b.timeMs) > 10 * 60_000L) continue;
+				if (a.sender != null && a.sender.equals(b.sender)) continue;
+				int sa = bankScore(a), sb = bankScore(b);
+				if (sa == sb) continue;
+				out.add(sa < sb ? i : j);
+				if (sa < sb) break;
+			}
+		}
+		return out;
+	}
+
+	static int bankScore(Txn t) { return (t.generic ? 0 : 2) + (Banks.isKnown(t.sender) ? 1 : 0); }
+
 	/** Marks debit+refund pairs (same party, same amount, refund within 48h after) as cancelled. */
 	public static Set<Integer> cancelledPairs(List<Txn> txns) {
 		Set<Integer> out = new HashSet<>();

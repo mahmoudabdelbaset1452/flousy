@@ -124,6 +124,18 @@ public class SmsParserTest {
 		assertFalse(Banks.isKnown(""));
 	}
 
+	@Test public void instalmentAppAndBankSamePaymentCountedOnce() throws Exception {
+		long t0 = f.parse("2026-11-29 21:21").getTime();
+		SmsParser.Txn bank = SmsParser.parse("تم خصم EGP 318.00 من بطاقة الخصم المباشر # **1234 باستخدام CIB Pay عند TRU في 29/11/26 21:22الرصيد المتاح EGP1000.00", t0);
+		bank.sender = "CIB";
+		SmsParser.Txn app = SmsParser.parse("عميل التطبيق العزيز، تم سداد مبلغ 318.00 ج.م بتاريخ 29/11/2026 بنجاح.", t0);
+		app.sender = "TRU";
+		SmsParser.Txn other = SmsParser.parse(UBER, t0);
+		other.sender = "CIB";
+		List<SmsParser.Txn> l = Arrays.asList(app, bank, other);
+		assertEquals(new HashSet<>(Arrays.asList(0)), SmsParser.duplicates(l));
+	}
+
 	@Test public void holdAndReturnCancelEachOther() throws Exception {
 		long recv = f.parse("2026-12-12 11:25").getTime();
 		List<SmsParser.Txn> l = new ArrayList<>();

@@ -120,6 +120,7 @@ public class MainActivity extends Activity {
 		List<String> pickerSenders = db.moneySenders(all);
 		all = fromBanks;
 		Set<Integer> cancelled = SmsParser.cancelledPairs(all);
+		cancelled.addAll(SmsParser.duplicates(all)); // same payment reported by the bank and an app
 		Map<String, String> alias = db.aliases();
 
 		long start = month.getTimeInMillis();
