@@ -209,14 +209,14 @@ public class MainActivity extends Activity {
 	View monthBar() {
 		LinearLayout bar = row();
 		TextView prev = text("›", 28, ACCENT, true), nextB = text("‹", 28, ACCENT, true);
-		// The layout is right-to-left, so the first arrow is on the right and goes back in time.
 		prev.setPadding(dp(12), 0, dp(12), 0);
 		nextB.setPadding(dp(12), 0, dp(12), 0);
 		// Stop Android from mirroring the arrow glyphs in right-to-left text, so they point outwards.
 		prev.setTextDirection(View.TEXT_DIRECTION_LTR);
 		nextB.setTextDirection(View.TEXT_DIRECTION_LTR);
-		prev.setOnClickListener(v -> { month.add(Calendar.MONTH, -1); render(); });
-		nextB.setOnClickListener(v -> { month.add(Calendar.MONTH, 1); render(); });
+		// Right arrow goes to the newer month, left arrow to the older one.
+		prev.setOnClickListener(v -> { month.add(Calendar.MONTH, 1); render(); });
+		nextB.setOnClickListener(v -> { month.add(Calendar.MONTH, -1); render(); });
 		TextView title = text(new SimpleDateFormat("MMMM yyyy", AR).format(month.getTime()), 20, TEXT, true);
 		title.setGravity(Gravity.CENTER);
 		bar.addView(prev);
