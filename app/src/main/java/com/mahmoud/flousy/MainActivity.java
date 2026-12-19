@@ -152,7 +152,11 @@ public class MainActivity extends Activity {
 		for (Group g : groups) root.addView(groupCard(g, showSpending ? RED : GREEN));
 
 		List<String[]> unknown = new ArrayList<>();
-		for (String[] u : db.unknown()) { long t = Long.parseLong(u[0]); if (t >= start && t < end) unknown.add(u); }
+		for (String[] u : db.unknown()) {
+			long t = Long.parseLong(u[0]);
+			// Re-check with the current rules: messages a newer version understands drop off this list.
+			if (t >= start && t < end && SmsParser.looksLikeUnknownMoney(u[1])) unknown.add(u);
+		}
 		if (!unknown.isEmpty()) {
 			root.addView(space(20));
 			root.addView(text("رسايل فيها فلوس ومتفهمتش (" + unknown.size() + ")", 15, MUTED, true));

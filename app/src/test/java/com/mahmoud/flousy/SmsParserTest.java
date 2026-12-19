@@ -55,6 +55,38 @@ public class SmsParserTest {
 		assertFalse(SmsParser.looksLikeUnknownMoney(UBER));
 	}
 
+	static final String CIB_PAY = "تم خصم EGP 230.00 من بطاقة الخصم المباشر # **1234 باستخدام CIB Pay عند SAMI ABD EL في 08/12/26 20:42الرصيد المتاح EGP10000.00";
+	static final String CIB_PAY_2 = "تم خصم EGP 157.00 من بطاقة الخصم المباشر # **1234 باستخدام CIB Pay عند EL SHOP في 05/12/26 22:46الرصيد المتاح EGP9000.00";
+	static final String IPN_EN_IN = "Kindly Note your ACC ending***001 was credited with IPN for EGP 1059.54 on26/12/03 from AHMED MOHAMED ALI Ref. No. 11112222";
+	static final String IPN_EN_OUT = "Kindly Note your ACC ending***001 was debited with IPN for EGP 75.00 on26/12/04 to SARA ALI Ref. No. 33334444";
+	static final String AD = "عميل البنك العزيز، احصل على عائد 40% على الشهادة بالجنيه المصري. اضغط هنا https://example.eg/x";
+
+	@Test public void cibPayPurchase() {
+		SmsParser.Txn t = SmsParser.parse(CIB_PAY, 0);
+		assertEquals(SmsParser.Type.DEBIT, t.type);
+		assertEquals(230.0, t.amount, 0.001);
+		assertEquals("SAMI ABD EL", t.party);
+		assertEquals("2026-12-08 20:42", f.format(new Date(t.timeMs)));
+		assertEquals("EL SHOP", SmsParser.parse(CIB_PAY_2, 0).party);
+	}
+
+	@Test public void englishInstantTransfers() throws Exception {
+		long recv = f.parse("2026-12-03 18:16").getTime();
+		SmsParser.Txn in = SmsParser.parse(IPN_EN_IN, recv);
+		assertEquals(SmsParser.Type.CREDIT, in.type);
+		assertEquals(1059.54, in.amount, 0.001);
+		assertEquals("AHMED MOHAMED ALI", in.party);
+		assertEquals("2026-12-03 18:16", f.format(new Date(in.timeMs)));
+		SmsParser.Txn out = SmsParser.parse(IPN_EN_OUT, recv);
+		assertEquals(SmsParser.Type.DEBIT, out.type);
+		assertEquals("SARA ALI", out.party);
+	}
+
+	@Test public void adsWithLinksAreNotUnclassified() {
+		assertNull(SmsParser.parse(AD, 0));
+		assertFalse(SmsParser.looksLikeUnknownMoney(AD));
+	}
+
 	@Test public void holdAndReturnCancelEachOther() throws Exception {
 		long recv = f.parse("2026-12-12 11:25").getTime();
 		List<SmsParser.Txn> l = new ArrayList<>();
