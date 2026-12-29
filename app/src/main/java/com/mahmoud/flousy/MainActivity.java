@@ -210,11 +210,37 @@ public class MainActivity extends Activity {
 	}
 
 	View summary(double spent, double received) {
-		LinearLayout card = row();
+		LinearLayout card = new LinearLayout(this);
+		card.setOrientation(LinearLayout.VERTICAL);
 		card.setPadding(dp(16), dp(18), dp(16), dp(18));
 		card.setBackground(round(CARD, 18));
-		card.addView(stat("اتخصم", spent, RED), new LinearLayout.LayoutParams(0, -2, 1));
-		card.addView(stat("اتودع", received, GREEN), new LinearLayout.LayoutParams(0, -2, 1));
+
+		// Net for the month on top: + in green when more came in, - in red when more went out.
+		double net = received - spent;
+		boolean up = net >= 0;
+		LinearLayout top = new LinearLayout(this);
+		top.setOrientation(LinearLayout.VERTICAL);
+		top.setGravity(Gravity.CENTER_HORIZONTAL);
+		top.addView(text("الفرق", 14, MUTED, false));
+		TextView netV = text((up ? "+" : "-") + money(Math.abs(net)), 30, up ? GREEN : RED, true);
+		netV.setTextDirection(View.TEXT_DIRECTION_LTR); // keep the sign in front of the number
+		netV.setMaxLines(1);
+		netV.setAutoSizeTextTypeUniformWithConfiguration(16, 30, 1, android.util.TypedValue.COMPLEX_UNIT_SP);
+		netV.setGravity(Gravity.CENTER);
+		top.addView(netV, new LinearLayout.LayoutParams(-1, dp(44)));
+		card.addView(top);
+
+		View line = new View(this);
+		line.setBackgroundColor(CARD2);
+		LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, dp(1));
+		lp.topMargin = dp(12);
+		lp.bottomMargin = dp(12);
+		card.addView(line, lp);
+
+		LinearLayout both = row();
+		both.addView(stat("اتخصم", spent, RED), new LinearLayout.LayoutParams(0, -2, 1));
+		both.addView(stat("اتودع", received, GREEN), new LinearLayout.LayoutParams(0, -2, 1));
+		card.addView(both);
 		return card;
 	}
 

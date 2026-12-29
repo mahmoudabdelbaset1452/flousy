@@ -146,6 +146,17 @@ public class SmsParserTest {
 		assertEquals(new HashSet<>(Arrays.asList(0)), SmsParser.duplicates(l));
 	}
 
+	@Test public void declinedPaymentsAndBankAdsAreIgnored() {
+		String declined = "تم رفض المعاملة على بطاقتك المنتهية بـ **1234 من SHOP بقيمة EGP 400.00 لعدم كفاية الرصيد. الرصيد المتاح EGP 234.34";
+		String promo1 = "عميل البنك العزيز، احتفل بالكريسماس! استمتع بخصم 20% بحد أقصى 400 جنيه عند الشراء بحد أدنى 1,000 جنيه. يتم تطبيق الخصم تلقائياً عند إتمام عملية الشراء.";
+		String promo2 = "عميل البنك العزيز، اشتروا قطعة واحصلوا على الثانية مجاناً على جميع المنتجات. العرض ساري يومي 25 و26 ديسمبر 2026 بكل الفروع.";
+		String promo3 = "عميل البنك العزيز، استمتع بخصم 25% بحد أقصى 250 جنيه عند الدفع بالبطاقة. العرض ساري من 24 ديسمبر 2026 حتى 1 يناير 2027.";
+		for (String s : new String[]{declined, promo1, promo2, promo3}) {
+			assertNull(SmsParser.parse(s, 0));
+			assertFalse(s, SmsParser.looksLikeUnknownMoney(s));
+		}
+	}
+
 	@Test public void holdAndReturnCancelEachOther() throws Exception {
 		long recv = f.parse("2026-12-12 11:25").getTime();
 		List<SmsParser.Txn> l = new ArrayList<>();

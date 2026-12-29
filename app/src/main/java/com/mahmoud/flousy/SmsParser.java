@@ -44,7 +44,8 @@ public class SmsParser {
 		"تم اضافة المعاملة من\\s+(.+?)\\s+بقيمة\\s*" + CUR + "?\\s*" + AMT);
 
 	// ---- generic fallback for other banks' wording ----
-	static final Pattern G_AMOUNT = Pattern.compile("(?:" + CUR + "\\s*" + AMT + "|" + AMT + "\\s*" + CUR + ")");
+	// The currency must stand on its own: "جم" inside a word like "جميع" is not money.
+	static final Pattern G_AMOUNT = Pattern.compile("(?:" + CUR + "\\s*" + AMT + "|" + AMT + "\\s*" + CUR + "(?![\\u0621-\\u064A]))");
 	static final Pattern G_DONE = Pattern.compile("(?i)(?:(?:^|\\s)تم\\s|\\bwas\\b|\\bhas been\\b|\\bsuccessful|بنجاح)");
 	static final Pattern G_DEBIT = Pattern.compile("(?i)(?:خصم|سحب|شراء|سداد|دفع|debited|withdraw|purchase|spent|paid|charged)");
 	static final Pattern G_CREDIT = Pattern.compile("(?i)(?:ايداع|اضافة|الى حسابك|لحسابك|credited|deposit|received|refund|مرتجع|استرداد|رد مبلغ)");
@@ -77,9 +78,13 @@ public class SmsParser {
 	static final Pattern G_DATE = Pattern.compile("(\\d{4}-\\d{1,2}-\\d{1,2}|\\d{1,2}[-/]\\d{1,2}[-/]\\d{2,4})");
 	static final Pattern G_TIME = Pattern.compile(TIME);
 
+	/** A payment that did not happen (declined card, not enough balance). Never counted. */
+	static final Pattern DECLINED = Pattern.compile("(?i)(?:رفض|مرفوض|عدم كفاية|لم تتم|فشل|declined|rejected|insufficient|failed|unsuccessful)");
+
 	/** Returns null if the SMS is not a money transaction we understand. */
 	public static Txn parse(String body, long receivedMs) {
 		String s = normalize(body);
+		if (DECLINED.matcher(s).find()) return null;
 		Matcher m;
 		if ((m = CARD_DEBIT.matcher(s)).find())
 			return new Txn(Type.DEBIT, amt(m.group(1)), m.group(2).trim(), anyDate(m.group(3), m.group(4), receivedMs), null);
@@ -132,14 +137,19 @@ public class SmsParser {
 		return new Txn(type, amount, party, when, null, true);
 	}
 
-	static final Pattern MONEY_HINT = Pattern.compile("(?:EGP|جم|ج\\.م|جنيه)");
 	static final Pattern LINK_HINT = Pattern.compile("(?i)(?:https?://|www\\.|bit\\.ly|\\.com\\b|\\.eg\\b)");
 	static final Pattern OTP_HINT = Pattern.compile("(?i)(?:كود|رمز|OTP|code|كلمة المرور|password)");
 
-	/** True for SMS that mention money but did not match any format at all (shown as "unclassified"). */
+	/**
+	 * True for SMS that look like a real, finished transaction (an amount with its currency and a
+	 * word such as "تم" or "was") but did not match any rule. Ads (links, percentages), OTPs and
+	 * declined payments are never shown.
+	 */
 	public static boolean looksLikeUnknownMoney(String body) {
 		String s = normalize(body);
-		return MONEY_HINT.matcher(s).find() && s.matches(".*\\d.*") && !OTP_HINT.matcher(s).find() && !LINK_HINT.matcher(s).find() && parse(body, 0) == null;
+		if (!G_AMOUNT.matcher(s).find() || !G_DONE.matcher(s).find()) return false;
+		if (s.contains("%") || OTP_HINT.matcher(s).find() || LINK_HINT.matcher(s).find() || DECLINED.matcher(s).find()) return false;
+		return parse(body, 0) == null;
 	}
 
 	/**

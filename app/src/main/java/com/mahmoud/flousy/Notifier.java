@@ -34,12 +34,18 @@ public final class Notifier {
 		Map<String, String> alias = Db.get(c).aliases();
 		String party = alias.containsKey(t.party) ? alias.get(t.party) : t.party;
 		String amount = String.format(Locale.US, "%,.2f ج.م", t.amount);
-		String title, text;
+		boolean in = t.type != SmsParser.Type.DEBIT;
+		String text;
 		switch (t.type) {
-			case CREDIT: title = "اتودعلك " + amount; text = "من " + party; break;
-			case REFUND: title = "رجعلك " + amount; text = "من " + party; break;
-			default: title = "اتخصم " + amount; text = party; break;
+			case CREDIT: text = "اتودعلك · من " + party; break;
+			case REFUND: text = "رجعلك · من " + party; break;
+			default: text = "اتخصم · " + party; break;
 		}
+		// "+123.00 ج.م" in green for money in, "-123.00 ج.م" in red for money out.
+		// \u200E keeps the sign in front of the number inside Arabic text.
+		android.text.SpannableString title = new android.text.SpannableString("\u200E" + (in ? "+" : "-") + amount);
+		title.setSpan(new android.text.style.ForegroundColorSpan(in ? 0xFF2EB872 : 0xFFE5484D), 0, title.length(), 0);
+		title.setSpan(new android.text.style.StyleSpan(android.graphics.Typeface.BOLD), 0, title.length(), 0);
 
 		Intent open = new Intent(c, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
 		PendingIntent pi = PendingIntent.getActivity(c, 0, open, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
@@ -48,7 +54,7 @@ public final class Notifier {
 			.setSmallIcon(R.drawable.ic_notification)
 			.setContentTitle(title)
 			.setContentText(text)
-			.setColor(t.type == SmsParser.Type.DEBIT ? 0xFFFF6B6B : 0xFF4CD787)
+			.setColor(in ? 0xFF2EB872 : 0xFFE5484D)
 			.setContentIntent(pi)
 			.setAutoCancel(true)
 			.build();
